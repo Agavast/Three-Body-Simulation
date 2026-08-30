@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>三体运动实验室 — Chenzi 模拟实验室</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#050814;--panel:rgba(11,17,31,.82);--panel2:rgba(17,25,43,.76);
+  --line:rgba(255,255,255,.09);--text:#eaf0ff;--muted:#8290aa;
+  --accent:#77a7ff;--accent2:#9c7cff;--danger:#ff6e86;
+}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{background:
+ radial-gradient(circle at 20% 10%,rgba(70,105,190,.13),transparent 28%),
+ radial-gradient(circle at 85% 80%,rgba(122,75,180,.10),transparent 30%),#050814}
+#app{width:100%;height:100%;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#hud{position:absolute;inset:0;pointer-events:none}
+header{
+ position:absolute;top:22px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:flex-start;
+ pointer-events:none
+}
+.brand{display:flex;gap:13px;align-items:center}
+.logo{width:38px;height:38px;border:1px solid rgba(145,174,255,.35);border-radius:12px;display:grid;place-items:center;background:rgba(21,31,54,.75);box-shadow:0 0 30px rgba(91,130,255,.12)}
+.logo:before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:12px 7px 0 #ffcc70, -9px 12px 0 #80a8ff}
+.title{font-size:16px;font-weight:750;letter-spacing:.08em}
+.sub{font-size:10px;color:var(--muted);letter-spacing:.16em;margin-top:3px}
+.status{padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(9,14,27,.65);font-size:10px;color:#9fabc2;letter-spacing:.1em}
+.status b{color:#8ff0b0;font-weight:650}
+#panel{
+ pointer-events:auto;position:absolute;top:82px;right:22px;width:300px;max-height:calc(100vh - 104px);overflow:auto;
+ padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--panel);backdrop-filter:blur(18px);
+ box-shadow:0 18px 70px rgba(0,0,0,.34)
+}
+.section{padding:7px 4px 12px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.section:last-child{border:0;margin:0}
+.section-title{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#94a1ba;letter-spacing:.16em;text-transform:uppercase;margin-bottom:9px}
+.row{display:flex;gap:7px;margin-bottom:7px}
+button,select{
+ border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;height:34px;padding:0 11px;font:inherit;font-size:11px;cursor:pointer;
+ transition:.15s ease
+}
+button:hover,select:hover{border-color:rgba(130,165,255,.4);background:rgba(32,44,71,.82)}
+button:active{transform:translateY(1px)}
+button.primary{background:rgba(92,132,235,.18);border-color:rgba(115,158,255,.35)}
+button.active{background:rgba(119,167,255,.22);border-color:rgba(119,167,255,.55)}
+button.danger{color:#ff9bad}
+button.full{width:100%}
+select{width:100%;outline:none}
+.control{margin:10px 0}
+.control-head{display:flex;justify-content:space-between;font-size:10px;color:#9aa6bc;margin-bottom:5px}
+.control-head strong{color:#dce5fa;font-weight:600}
+input[type=range]{width:100%;accent-color:#7ca6ff;cursor:pointer}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stat{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.05);border-radius:9px;padding:8px}
+.stat span{display:block;font-size:9px;color:#71809a;margin-bottom:4px}
+.stat b{font-size:11px;font-weight:600}
+.bodies{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.body-card{padding:8px;border:1px solid rgba(255,255,255,.06);border-radius:9px;background:rgba(255,255,255,.025)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px}
+.body-card div{font-size:9px;color:#8491a8;margin:3px 0}
+.body-card b{font-size:10px}
+.help{font-size:9px;line-height:1.6;color:#68758d}
+#bottom{
+ pointer-events:auto;position:absolute;left:22px;bottom:22px;display:flex;gap:7px;align-items:center;
+ padding:7px;border:1px solid var(--line);border-radius:13px;background:rgba(9,14,27,.72);backdrop-filter:blur(15px)
+}
+#bottom button{height:32px}
+#toast{position:absolute;left:50%;bottom:25px;transform:translateX(-50%) translateY(12px);opacity:0;transition:.25s;pointer-events:none;padding:9px 13px;border-radius:10px;background:rgba(17,25,43,.94);border:1px solid var(--line);font-size:10px;color:#cbd6ec}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:700px){
+ header{top:13px;left:13px;right:13px}.status{display:none}
+ .logo{width:34px;height:34px}.title{font-size:13px}
+ #panel{top:auto;bottom:64px;left:10px;right:10px;width:auto;max-height:45vh;border-radius:15px;padding:10px}
+ #bottom{left:10px;right:10px;bottom:10px;justify-content:space-between}
+ #bottom button{flex:1}
+ .section{padding-bottom:9px;margin-bottom:7px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="space"></canvas>
+<div id="hud">
+<header>
+ <div class="brand"><div class="logo"></div><div><div class="title">三体运动实验室</div><div class="sub">CHENZI 模拟实验室 · N 体动力学</div></div></div>
+ <div class="status">引擎 <b>运行中</b></div>
+</header>
+
+<aside id="panel">
+ <div class="section">
+  <div class="section-title">实验 <span>01</span></div>
+  <select id="preset">
+   <option value="figure8">八字轨道 · 1:1:1</option>
+   <option value="binary">双星 + 漫游体</option>
+   <option value="chaos">混沌相遇</option>
+   <option value="lagrange">拉格朗日三角形</option>
+   <option value="random">随机系统</option>
+  </select>
+ </div>
+
+ <div class="section">
+  <div class="section-title">模拟</div>
+  <div class="row">
+   <button id="play" class="primary" style="flex:1">Ⅱ 暂停</button>
+   <button id="reset" style="flex:1">↻ 重置</button>
+  </div>
+  <div class="control">
+   <div class="control-head"><span>模拟速度</span><strong id="speedVal">1.00×</strong></div>
+   <input id="speed" type="range" min=".05" max="5" step=".05" value="1">
+  </div>
+  <div class="control">
+   <div class="control-head"><span>时间步长</span><strong id="dtVal">0.002</strong></div>
+   <input id="dt" type="range" min=".0002" max=".01" step=".0002" value=".002">
+  </div>
+  <div class="control">
+   <div class="control-head"><span>轨迹长度</span><strong id="trailVal">900</strong></div>
+   <input id="trail" type="range" min="0" max="2500" step="50" value="900">
+  </div>
+ </div>
+
+ <div class="section">
+  <div class="section-title">物理</div>
+  <div class="control">
+   <div class="control-head"><span>万有引力常数 G</span><strong id="gVal">1.00</strong></div>
+   <input id="grav" type="range" min=".1" max="3" step=".05" value="1">
+  </div>
+  <div class="row">
+   <button id="vectors" class="active" style="flex:1">速度矢量</button>
+   <button id="trails" class="active" style="flex:1">运动轨迹</button>
+  </div>
+ </div>
+
+ <div class="section">
+  <div class="section-title">实时数据</div>
+  <div class="stats">
+   <div class="stat"><span>时间</span><b id="time">0.000</b></div>
+   <div class="stat"><span>能量</span><b id="energy">—</b></div>
+   <div class="stat"><span>角动量</span><b id="momentum">—</b></div>
+   <div class="stat"><span>帧率</span><b id="fps">—</b></div>
+  </div>
+ </div>
+
+ <div class="section">
+  <div class="section-title">天体</div>
+  <div class="bodies">
+   <div class="body-card"><span class="dot" style="background:#ffd36b"></span><b>A</b><div id="aInfo">—</div></div>
+   <div class="body-card"><span class="dot" style="background:#80aaff"></span><b>B</b><div id="bInfo">—</div></div>
+   <div class="body-card"><span class="dot" style="background:#d895ff"></span><b>C</b><div id="cInfo">—</div></div>
+  </div>
+ </div>
+
+ <div class="section">
+  <div class="section-title">交互</div>
+  <div class="help">拖动天体可直接修改初始位置。按住 <b>Shift</b> 拖动可调整速度方向；滚轮可缩放视野。移动端可直接触摸拖动。</div>
+ </div>
+</aside>
+
+<div id="bottom">
+ <button id="focus">◎ 聚焦系统</button>
+ <button id="clear">⌫ Clear 运动轨迹</button>
+ <button id="randomBtn">✦ 随机生成</button>
+</div>
+<div id="toast"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const canvas=document.getElementById('space'), ctx=canvas.getContext('2d');
+let W=innerWidth,H=innerHeight,DPR=Math.min(devicePixelRatio||1,2);
+let running=true, simTime=0, last=performance.now(), fps=60, frameCount=0, fpsClock=last;
+let G=1, dt=.002, speed=1, trailLimit=900, show速度矢量=true, show运动轨迹=true;
+let zoom=1, panX=0, panY=0, dragging=null, pointerId=null, dragStart=null;
+let presetName='figure8';
+
+const colors=['#ffd36b','#80aaff','#d895ff'];
+let bodies=[];
+
+function resize(){
+ W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);
+ canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener('resize',resize); resize();
+
+function body(x,y,vx,vy,m,r=7){
+ return {x,y,vx,vy,m,r,trail:[],ax:0,ay:0};
+}
+function setBodies(list){
+ bodies=list.map((b,i)=>({...b,trail:[],ax:0,ay:0}));
+ simTime=0; clear运动轨迹(); centerSystem(true);
+}
+function presets(name){
+ presetName=name;
+ const s=1;
+ if(name==='figure8'){
+  const a=0.97000436, b=-0.24308753;
+  setBodies([
+   body(-.97000436,.24308753,.466203685,-.43236573,1,8),
+   body(.97000436,-.24308753,.466203685,-.43236573,1,8),
+   body(0,0,-.93240737,.86473146,1,8)
+  ]);
+ } else if(name==='binary'){
+  setBodies([
+   body(-1.15,0,0,-.42,1.6,9),
+   body(1.15,0,0,.42,1.6,9),
+   body(0,3.2,-.72,0,.35,6)
+  ]);
+ } else if(name==='chaos'){
+  setBodies([
+   body(-1.45,-.25,.18,.62,1.1,8),
+   body(.95,.25,-.38,-.22,.9,7),
+   body(.15,1.25,.76,-.28,.55,6)
+  ]);
+ } else if(name==='lagrange'){
+  const R=1.55, v=Math.sqrt(3*G*1/R)/2;
+  setBodies([
+   body(0,-R, v*1.732/1.5,0,1,8),
+   body(R*.866,R*.5,-v*.866,-v*.5,1,8),
+   body(-R*.866,R*.5,-v*.866,v*.5,1,8)
+  ]);
+ } else randomSystem();
+}
+function randomSystem(){
+ const arr=[];
+ for(let i=0;i<3;i++){
+  const ang=Math.random()*Math.PI*2, rad=.4+Math.random()*1.6;
+  arr.push(body(Math.cos(ang)*rad,Math.sin(ang)*rad,(Math.random()-.5)*.9,(Math.random()-.5)*.9,.65+Math.random()*.9,6+Math.random()*3));
+ }
+ // remove center-of-mass drift
+ let M=arr.reduce((a,b)=>a+b.m,0), vx=arr.reduce((a,b)=>a+b.vx*b.m,0)/M,vy=arr.reduce((a,b)=>a+b.vy*b.m,0)/M;
+ arr.forEach(b=>{b.vx-=vx;b.vy-=vy});
+ setBodies(arr);
+}
+function acceleration(){
+ for(const a of bodies){a.ax=0;a.ay=0}
+ for(let i=0;i<bodies.length;i++) for(let j=i+1;j<bodies.length;j++){
+  const a=bodies[i],b=bodies[j],dx=b.x-a.x,dy=b.y-a.y;
+  const d2=dx*dx+dy*dy, d=Math.sqrt(d2+0.0025), f=G/(d2+0.0025);
+  const fx=f*dx/d, fy=f*dy/d;
+  a.ax+=fx*b.m; a.ay+=fy*b.m;
+  b.ax-=fx*a.m; b.ay-=fy*a.m;
+ }
+}
+// Velocity Verlet: symplectic-ish and substantially better behaved than Euler for orbital systems.
+function step(h){
+ acceleration();
+ for(const b of bodies){b.x+=b.vx*h+.5*b.ax*h*h;b.y+=b.vy*h+.5*b.ay*h*h;b.vx+=.5*b.ax*h;b.vy+=.5*b.ay*h}
+ acceleration();
+ for(const b of bodies){b.vx+=.5*b.ax*h;b.vy+=.5*b.ay*h}
+ simTime+=h;
+}
+function energy(){
+ let k=0,u=0;
+ for(const b of bodies) k+=.5*b.m*(b.vx*b.vx+b.vy*b.vy);
+ for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){
+  const a=bodies[i],b=bodies[j],d=Math.hypot(a.x-b.x,a.y-b.y)+.05;
+  u-=G*a.m*b.m/d;
+ }
+ return k+u;
+}
+function angularMomentum(){
+ let L=0;
+ for(const b of bodies)L+=b.m*(b.x*b.vy-b.y*b.vx);
+ return L;
+}
+function centerSystem(force=false){
+ let M=bodies.reduce((s,b)=>s+b.m,0);
+ if(!M)return;
+ const cx=bodies.reduce((s,b)=>s+b.x*b.m,0)/M,cy=bodies.reduce((s,b)=>s+b.y*b.m,0)/M;
+ if(force){panX=-cx;panY=-cy}else{panX+=(.02)*(-cx-panX);panY+=(.02)*(-cy-panY)}
+}
+function clear运动轨迹(){bodies.forEach(b=>b.trail=[])}
+function worldToScreen(x,y){
+ const scale=Math.min(W,H)*.15*zoom;
+ return [W/2+(x+panX)*scale,H/2-(y+panY)*scale];
+}
+function screenToWorld(x,y){
+ const scale=Math.min(W,H)*.15*zoom;
+ return [(x-W/2)/scale-panX,-(y-H/2)/scale-panY];
+}
+function drawBackground(){
+ ctx.clearRect(0,0,W,H);
+ const g=ctx.createRadialGradient(W*.5,H*.5,0,W*.5,H*.5,Math.max(W,H)*.7);
+ g.addColorStop(0,'rgba(22,32,58,.24)');g.addColorStop(1,'rgba(3,6,15,0)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // deterministic star field
+ ctx.globalAlpha=.55;
+ for(let i=0;i<130;i++){
+  const x=(Math.sin(i*91.17)*.5+.5)*W,y=(Math.sin(i*37.71+4)*.5+.5)*H;
+  const r=(i%7===0)?1:.45;
+  ctx.fillStyle='rgba(190,210,255,'+(0.18+(i%5)*.07)+')';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+}
+function drawGrid(){
+ const scale=Math.min(W,H)*.15*zoom;
+ if(scale<35)return;
+ ctx.save();ctx.globalAlpha=.12;ctx.lineWidth=1;
+ const step=scale, ox=(W/2+panX*scale)%step, oy=(H/2+panY*scale)%step;
+ ctx.strokeStyle='#7d91b9';
+ ctx.beginPath();
+ for(let x=ox;x<W;x+=step){ctx.moveTo(x,0);ctx.lineTo(x,H)}
+ for(let x=ox-step;x>0;x-=step){ctx.moveTo(x,0);ctx.lineTo(x,H)}
+ for(let y=oy;y<H;y+=step){ctx.moveTo(0,y);ctx.lineTo(W,y)}
+ for(let y=oy-step;y>0;y-=step){ctx.moveTo(0,y);ctx.lineTo(W,y)}
+ ctx.stroke();ctx.restore();
+}
+function draw运动轨迹(){
+ if(!show运动轨迹)return;
+ for(let i=0;i<bodies.length;i++){
+  const b=bodies[i]; if(b.trail.length<2)continue;
+  ctx.save();ctx.lineWidth=1.2;ctx.lineCap='round';
+  ctx.strokeStyle=colors[i];ctx.globalAlpha=.38;
+  ctx.beginPath();
+  for(let j=0;j<b.trail.length;j++){
+   const p=b.trail[j],q=worldToScreen(p.x,p.y);
+   if(j===0)ctx.moveTo(q[0],q[1]);else ctx.lineTo(q[0],q[1]);
+  }ctx.stroke();ctx.restore();
+ }
+}
+function drawBodies(){
+ for(let i=0;i<bodies.length;i++){
+  const b=bodies[i], [x,y]=worldToScreen(b.x,b.y);
+  const rr=b.r*(.8+Math.min(zoom,2)*.15);
+  const grad=ctx.createRadialGradient(x-rr*.35,y-rr*.35,1,x,y,rr*2.4);
+  grad.addColorStop(0,'#fff');grad.addColorStop(.16,colors[i]);grad.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=grad;ctx.globalAlpha=.3;ctx.beginPath();ctx.arc(x,y,rr*2.5,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;ctx.fillStyle=colors[i];ctx.beginPath();ctx.arc(x,y,rr,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(x-rr*.3,y-rr*.3,rr*.22,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  ctx.font='600 10px system-ui';ctx.fillStyle='rgba(225,235,255,.8)';ctx.fillText(String.fromCharCode(65+i),x+rr+6,y-rr-2);
+  if(show速度矢量){
+   const vx=b.vx,vy=b.vy, mag=Math.hypot(vx,vy);
+   if(mag>.01){
+    const len=Math.min(55,12+mag*18), ex=x+vx/mag*len, ey=y-vy/mag*len;
+    ctx.strokeStyle=colors[i];ctx.globalAlpha=.5;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-vx/mag*6+vy/mag*3,ey+vy/mag*6+vx/mag*3);ctx.lineTo(ex-vx/mag*6-vy/mag*3,ey+vy/mag*6-vx/mag*3);ctx.closePath();ctx.fillStyle=colors[i];ctx.fill();ctx.globalAlpha=1;
+   }
+  }
+ }
+}
+function draw(){
+ drawBackground();drawGrid();draw运动轨迹();drawBodies();
+}
+function updateTelemetry(){
+ document.getElementById('time').textContent=simTime.toFixed(3);
+ document.getElementById('energy').textContent=energy().toFixed(4);
+ document.getElementById('momentum').textContent=angularMomentum().toFixed(4);
+ document.getElementById('fps').textContent=Math.round(fps);
+ ['a','b','c'].forEach((id,i)=>{
+  const b=bodies[i];if(!b)return;
+  document.getElementById(id+'Info').innerHTML=`r ${Math.hypot(b.x,b.y).toFixed(2)}<br>v ${Math.hypot(b.vx,b.vy).toFixed(2)}`;
+ });
+}
+function loop(now){
+ const elapsed=Math.min(.05,(now-last)/1000);last=now;
+ if(running){
+  const total=elapsed*speed;
+  const maxSteps=900;
+  const n=Math.min(maxSteps,Math.max(1,Math.ceil(total/dt)));
+  const h=total/n;
+  for(let i=0;i<n;i++)step(h);
+  if(show运动轨迹 && trailLimit>0){
+   bodies.forEach(b=>{
+    b.trail.push({x:b.x,y:b.y});
+    if(b.trail.length>trailLimit)b.trail.splice(0,b.trail.length-trailLimit);
+   });
+  }
+  if(presetName!=='figure8' || Math.abs(panX)<1e-8) centerSystem();
+ }
+ draw();
+ frameCount++;
+ if(now-fpsClock>500){fps=frameCount*1000/(now-fpsClock);frameCount=0;fpsClock=now;updateTelemetry()}
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function bindRange(id,fn){
+ const el=document.getElementById(id);el.addEventListener('input',()=>fn(parseFloat(el.value)));return el;
+}
+bindRange('speed',v=>{speed=v;document.getElementById('speedVal').textContent=v.toFixed(2)+'×'});
+bindRange('dt',v=>{dt=v;document.getElementById('dtVal').textContent=v.toFixed(4)});
+bindRange('trail',v=>{trailLimit=v;document.getElementById('trailVal').textContent=v});
+bindRange('grav',v=>{G=v;document.getElementById('gVal').textContent=v.toFixed(2)});
+
+document.getElementById('preset').addEventListener('change',e=>{presets(e.target.value);toast('已载入：'+e.target.options[e.target.selectedIndex].text)});
+document.getElementById('play').onclick=()=>{
+ running=!running;document.getElementById('play').textContent=running?'Ⅱ 暂停':'▶ 继续';
+ document.querySelector('.status b').textContent=running?'运行中':'已暂停';
+ document.querySelector('.status b').style.color=running?'#8ff0b0':'#ffcc70';
+};
+document.getElementById('reset').onclick=()=>presets(presetName);
+document.getElementById('vectors').onclick=e=>{show速度矢量=!show速度矢量;e.currentTarget.classList.toggle('active',show速度矢量)};
+document.getElementById('trails').onclick=e=>{show运动轨迹=!show运动轨迹;e.currentTarget.classList.toggle('active',show运动轨迹)};
+document.getElementById('clear').onclick=()=>{clear运动轨迹();toast('运动轨迹 cleared')};
+document.getElementById('randomBtn').onclick=()=>{document.getElementById('preset').value='random';presets('random');toast('已生成随机系统')};
+document.getElementById('focus').onclick=()=>{centerSystem(true);zoom=1;toast('系统已居中')};
+
+canvas.addEventListener('wheel',e=>{
+ e.preventDefault();const before=screenToWorld(e.clientX,e.clientY);
+ zoom*=Math.exp(-e.deltaY*.001);zoom=Math.max(.22,Math.min(5,zoom));
+ const after=screenToWorld(e.clientX,e.clientY);panX+=after[0]-before[0];panY+=after[1]-before[1];
+},{passive:false});
+
+function hitBody(x,y){
+ for(let i=bodies.length-1;i>=0;i--){const p=worldToScreen(bodies[i].x,bodies[i].y);if(Math.hypot(x-p[0],y-p[1])<18)return i}
+ return -1;
+}
+canvas.addEventListener('pointerdown',e=>{
+ canvas.setPointerCapture(e.pointerId);pointerId=e.pointerId;
+ const i=hitBody(e.clientX,e.clientY);
+ if(i>=0){
+  dragging={i,velocity:e.shiftKey};dragStart={x:e.clientX,y:e.clientY};
+ } else dragging={pan:true,lastX:e.clientX,lastY:e.clientY};
+});
+canvas.addEventListener('pointermove',e=>{
+ if(pointerId!==e.pointerId||!dragging)return;
+ if(dragging.pan){
+  panX+=(e.clientX-dragging.lastX)/(Math.min(W,H)*.15*zoom);
+  panY-=(e.clientY-dragging.lastY)/(Math.min(W,H)*.15*zoom);
+  dragging.lastX=e.clientX;dragging.lastY=e.clientY;return;
+ }
+ const b=bodies[dragging.i];
+ if(dragging.velocity){
+  const dx=e.clientX-dragStart.x,dy=e.clientY-dragStart.y,scale=Math.min(W,H)*.15*zoom;
+  b.vx=dx/scale*1.8;b.vy=-dy/scale*1.8;
+ }else{
+  const [x,y]=screenToWorld(e.clientX,e.clientY);b.x=x;b.y=y;
+ }
+});
+canvas.addEventListener('pointerup',e=>{if(pointerId===e.pointerId){dragging=null;pointerId=null}});
+canvas.addEventListener('pointercancel',()=>{dragging=null;pointerId=null});
+
+function toast(t){
+ const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(window.__toast);
+ window.__toast=setTimeout(()=>el.classList.remove('show'),1300);
+}
+presets('figure8');
+updateTelemetry();
+})();
+</script>
+</body>
+</html>
